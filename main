@@ -1,0 +1,55 @@
+import express from "express";
+import bodyParser from "body-parser";
+import axios from "axios";
+import dotenv from "dotenv";
+
+dotenv.config();
+const app = express();
+app.use(bodyParser.json());
+
+// Route สำหรับ Dialogflow Fulfillment
+app.post("/webhook", async (req, res) => {
+  try {
+    const userMessage = req.body.queryResult.queryText || "";
+
+    // เรียก OpenAI GPT
+    const openaiRes = await axios.post(
+      "https://api.openai.com/v1/chat/completions",
+      {
+        model: "gpt-4", // หรือ gpt-3.5-turbo เพื่อลดค่าใช้จ่าย
+        messages: [
+          {
+            role: "system",
+            content:
+              "คุณคือเจ้าหน้าที่ประชาสัมพันธ์ศูนย์ราชการ คอยบอกเส้นทางไปยังหน่วยงานต่างๆ และให้ข้อมูลเกี่ยวกับพื้นที่เช่าภายในศูนย์ราชการเฉลิมพระเกียรติฯ"
+          },
+          { role: "user", content: userMessage }
+        ],
+        temperature: 0.5
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json"
+        }
+      }
+    );
+
+    const gptReply = openaiRes.data.choices[0].message.content.trim();
+
+    res.json({
+      fulfillmentText: gptReply
+    });
+  } catch (error) {
+    console.error("Error:", error?.response?.data || error.message);
+    res.json({
+      fulfillmentText: "ขออภัย เกิดข้อผิดพลาดในการประมวลผลข้อมูล"
+    });
+  }
+});
+
+// เริ่มรันเซิร์ฟเวอร์
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Webhook server is running on port ${PORT}`);
+});
