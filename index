@@ -1,0 +1,5 @@
+line-gpt-bot/
+│
+├─ package.json
+├─ index.js
+└─ .env   <-- เก็บ API Key และ Token ต่างๆ
